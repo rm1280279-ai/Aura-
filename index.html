@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Aura | Assistente Inteligente</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            width: 100%;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(ellipse at 30% 20%, #0a0a14, #050508, #020205);
+            color: white;
+            padding: 16px;
+            transition: background 0.4s ease;
+        }
+
+        body.light-mode {
+            background: radial-gradient(ellipse at 30% 20%, #fff9e8, #fff0d0, #ffe0b0);
+        }
+
+        body.night-mode {
+            background: radial-gradient(ellipse at 30% 20%, #0a0a2e, #050520, #020210);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            height: 780px;
+            border-radius: 52px;
+            background: rgba(20, 20, 35, 0.7);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body.light-mode .container {
+            background: rgba(255, 250, 230, 0.85);
+            border-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            padding: 32px 28px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .logo {
+            font-size: 32px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #4ddcff, #bc67ff, #ff4fd8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* badge removido */
+        .badge {
+            display: none;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .orb {
+            width: 210px;
+            height: 210px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #00d9ff, #7d5cff, #ff4fd8);
+            animation: orbPulse 4s infinite ease-in-out;
+            box-shadow: 0 0 70px rgba(0, 217, 255, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s, filter 0.2s, box-shadow 0.2s;
+        }
+
+        .orb::before {
+            content: '';
+            position: absolute;
+            inset: 12px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #f4f4f4, #e6e6e6);
+        }
+
+        .orb:active {
+            transform: scale(0.97);
+        }
+
+        .sound-waves {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 2;
+        }
+
+        .sound-waves span {
+            width: 6px;
+            border-radius: 10px;
+            background: linear-gradient(to top, #00d9ff, #ff4fd8);
+        }
+
+        .sound-waves span:nth-child(1) { height: 20px; }
+        .sound-waves span:nth-child(2) { height: 40px; }
+        .sound-waves span:nth-child(3) { height: 60px; }
+        .sound-waves span:nth-child(4) { height: 40px; }
+        .sound-waves span:nth-child(5) { height: 20px; }
+
+        .orb.listening .sound-waves span {
+            animation: waveAnim 0.6s infinite ease-in-out;
+        }
+
+        @keyframes waveAnim {
+            0%, 100% { transform: scaleY(0.5); opacity: 0.5; }
+            50% { transform: scaleY(1.4); opacity: 1; }
+        }
+
+        @keyframes orbPulse {
+            0% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.9; }
+        }
+
+        .aura-footer {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0 35px;
+        }
+
+        .aura-button {
+            width: 82px;
+            height: 82px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #00d9ff, #ff4fd8);
+            color: white;
+            font-size: 22px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(0, 217, 255, 0.5);
+            transition: transform 0.25s, box-shadow 0.2s;
+        }
+
+        .aura-button:active {
+            transform: scale(0.94);
+        }
+
+        .aura-button.listening {
+            animation: btnPulse 1s infinite;
+        }
+
+        @keyframes btnPulse {
+            0% { transform: scale(1); box-shadow: 0 0 20px #00d9ff; }
+            50% { transform: scale(1.05); box-shadow: 0 0 45px #ff4fd8; }
+            100% { transform: scale(1); box-shadow: 0 0 20px #00d9ff; }
+        }
+
+        /* status-text removido */
+        .status-text {
+            display: none;
+        }
+
+        .feedback-toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(12px);
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 13px;
+            color: white;
+            z-index: 1000;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="logo">Aura</div>
+        <!-- badge removido -->
+    </div>
+
+    <div class="main-content">
+        <div class="orb" id="orb">
+            <div class="sound-waves">
+                <span></span><span></span><span></span><span></span><span></span>
+            </div>
+        </div>
+        <!-- status-text removido -->
+    </div>
+
+    <div class="aura-footer">
+        <button class="aura-button" id="auraButton">Aura</button>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // ------------------- ELEMENTOS -------------------
+        const auraButton = document.getElementById('auraButton');
+        const orb = document.getElementById('orb');
+        // variável learningBadge removida
+
+        // ------------------- APRENDIZADO DINÂMICO (Memória persistente + modelo adaptativo) -------------------
+        let memoriaCurta = [];      // últimas interações (pergunta/resposta)
+        let frequenciaPalavras = {}; // dicionário para aprender termos frequentes e preferências
+        let preferenciasUsuario = {
+            tema: "auto",        // auto, noturno, claro
+            musicaPreferida: null,
+            atalhos: {}
+        };
+        
+        // Carregar memória persistente do localStorage (aprendizado real)
+        function carregarMemoriaPersistente() {
+            try {
+                const savedMemory = localStorage.getItem('aura_memoria_long');
+                if(savedMemory) {
+                    memoriaCurta = JSON.parse(savedMemory);
+                    if(memoriaCurta.length > 50) memoriaCurta = memoriaCurta.slice(-50);
+                }
+                const savedFreq = localStorage.getItem('aura_freq_palavras');
+                if(savedFreq) frequenciaPalavras = JSON.parse(savedFreq);
+                const savedPrefs = localStorage.getItem('aura_preferencias');
+                if(savedPrefs) preferenciasUsuario = JSON.parse(savedPrefs);
+                
+                // Aplicar tema salvo
+                if(preferenciasUsuario.tema === 'noturno') document.body.classList.add('night-mode');
+                else if(preferenciasUsuario.tema === 'claro') document.body.classList.add('light-mode');
+                else if(preferenciasUsuario.tema === 'auto') {
+                    const hora = new Date().getHours();
+                    if(hora >= 19 || hora < 6) document.body.classList.add('night-mode');
+                    else document.body.classList.add('light-mode');
+                }
+            } catch(e) {}
+        }
+        
+        function salvarMemoriaPersistente() {
+            localStorage.setItem('aura_memoria_long', JSON.stringify(memoriaCurta.slice(-50)));
+            localStorage.setItem('aura_freq_palavras', JSON.stringify(frequenciaPalavras));
+            localStorage.setItem('aura_preferencias', JSON.stringify(preferenciasUsuario));
+        }
+        
+        // atualiza frequência de palavras (aprendizado de interesses)
+        function aprenderPalavrasChave(texto) {
+            const palavras = texto.toLowerCase().split(/\s+/);
+            palavras.forEach(palavra => {
+                if(palavra.length > 2) {
+                    frequenciaPalavras[palavra] = (frequenciaPalavras[palavra] || 0) + 1;
+                }
+            });
+            // limitar tamanho
+            if(Object.keys(frequenciaPalavras).length > 200) {
+                const sorted = Object.entries(frequenciaPalavras).sort((a,b)=>b[1]-a[1]);
+                const top200 = Object.fromEntries(sorted.slice(0,200));
+                frequenciaPalavras = top200;
+            }
+            salvarMemoriaPersistente();
+        }
+        
+        // descobrir interesse baseado em palavras frequentes
+        function obterContextoPessoal() {
+            const termosInteresse = Object.entries(frequenciaPalavras).sort((a,b)=>b[1]-a[1]).slice(0,5);
+            if(termosInteresse.length > 0) return `Você costuma falar sobre: ${termosInteresse.map(t=>t[0]).join(', ')}.`;
+            return "";
+        }
+        
+        function salvarMemoriaInteracao(pergunta, resposta) {
+            memoriaCurta.push({ pergunta, resposta, timestamp: Date.now() });
+            if(memoriaCurta.length > 50) memoriaCurta.shift();
+            salvarMemoriaPersistente();
+            aprenderPalavrasChave(pergunta);
+        }
+        
+        function lembrarInteracoesAnteriores(perguntaAtual) {
+            const similar = memoriaCurta.filter(m => perguntaAtual.toLowerCase().includes(m.pergunta.toLowerCase().slice(0,10)) || m.pergunta.toLowerCase().includes(perguntaAtual.toLowerCase().slice(0,8)));
+            if(similar.length > 0) {
+                const ultima = similar[similar.length-1];
+                return `Anteriormente você perguntou "${ultima.pergunta}" e eu respondi algo relacionado. `;
+            }
+            return "";
+        }
+        
+        // Funções multimídia e interação com Android (toques, vibração, apps)
+        function vibrarPadrao() {
+            if(window.navigator && window.navigator.vibrate) {
+                window.navigator.vibrate(50);
+            }
+        }
+        
+        function abrirAppAndroid(pacote, nome) {
+            // Tentativa de deep link para aplicativos nativos Android
+            let intentUrl = '';
+            if(pacote === 'whatsapp') intentUrl = 'https://api.whatsapp.com/send';
+            else if(pacote === 'telegram') intentUrl = 'https://t.me';
+            else if(pacote === 'configuracoes') intentUrl = 'intent:#Intent;action=android.settings.SETTINGS;end';
+            else if(pacote === 'calculadora') intentUrl = 'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.APP_CALCULATOR;end';
+            else if(pacote === 'camera') intentUrl = 'intent:#Intent;action=android.media.action.IMAGE_CAPTURE;end';
+            else if(pacote === 'contatos') intentUrl = 'intent:#Intent;action=android.intent.action.VIEW;data=content://contacts/people;end';
+            else {
+                // fallback web
+                intentUrl = `https://play.google.com/store/apps/details?id=${pacote}`;
+            }
+            
+            speak(`Abrindo ${nome}`);
+            setTimeout(() => {
+                try {
+                    window.location.href = intentUrl;
+                } catch(e) {
+                    window.open(intentUrl, '_blank');
+                }
+            }, 500);
+            vibrarPadrao();
+        }
+        
+        function obterLocalizacao() {
+            return new Promise((resolve) => {
+                if("geolocation" in navigator) {
+                    navigator.geolocation.getCurrentPosition((pos) => {
+                        resolve(`Latitude ${pos.coords.latitude.toFixed(2)}, Longitude ${pos.coords.longitude.toFixed(2)}`);
+                    }, () => resolve("Localização não disponível no momento"));
+                } else resolve("Geolocalização não suportada");
+            });
+        }
+        
+        async function falarHorasData() {
+            const agora = new Date();
+            const horas = agora.getHours().toString().padStart(2,'0');
+            const minutos = agora.getMinutes().toString().padStart(2,'0');
+            return `Agora são ${horas}:${minutos}`;
+        }
+        
+        async function responderPergunta(pergunta) {
+            const q = pergunta.toLowerCase().trim();
+            
+            // Aprendizado dinâmico: respostas customizadas baseadas em frequência
+            if(q.includes('meu interesse') || q.includes('o que eu gosto')) {
+                const ctx = obterContextoPessoal();
+                return ctx || "Ainda não sei muito sobre seus gostos. Converse mais comigo!";
+            }
+            
+            // Lembrar contexto
+            const lembrete = lembrarInteracoesAnteriores(pergunta);
+            
+            // Rotinas e apps nativos Android
+            if(q.includes('abrir whatsapp')) { abrirAppAndroid('whatsapp', 'WhatsApp'); return null; }
+            if(q.includes('abrir telegram')) { abrirAppAndroid('telegram', 'Telegram'); return null; }
+            if(q.includes('abrir configurações') || q.includes('abrir ajustes')) { abrirAppAndroid('configuracoes', 'Configurações'); return null; }
+            if(q.includes('abrir calculadora')) { abrirAppAndroid('calculadora', 'Calculadora'); return null; }
+            if(q.includes('abrir câmera') || q.includes('tirar foto')) { abrirAppAndroid('camera', 'Câmera'); return null; }
+            if(q.includes('contatos')) { abrirAppAndroid('contatos', 'Contatos'); return null; }
+            
+            // Localização
+            if(q.includes('onde estou') || q.includes('minha localização')) {
+                const loc = await obterLocalizacao();
+                return `Você está aproximadamente em ${loc}.`;
+            }
+            
+            // Clima simulado com interação real (poderia integrar API, mas usamos aprendizado)
+            if(q.includes('tempo') || q.includes('clima')) {
+                return "Parece que o clima está agradável! Como não tenho sensor, vou aprender com seus feedbacks. Posso melhorar com mais conversas.";
+            }
+            
+            // Lembretes (simulando alarme/notificação)
+            if(q.includes('lembrete') && q.includes('para')) {
+                const partes = q.split('para');
+                if(partes[1]) {
+                    const tarefa = partes[1].trim().substring(0, 50);
+                    speak(`OK, vou lembrar você: ${tarefa}`);
+                    setTimeout(() => {
+                        speak(`Lembrete: ${tarefa}`);
+                        if(window.navigator.vibrate) window.navigator.vibrate([200,100,200]);
+                    }, 10000);
+                    return `Lembrete anotado: ${tarefa}`;
+                }
+            }
+            
+            // Comandos avançados de aprendizado
+            if(q.includes('ensinar') || q.includes('aprender')) {
+                const novoDado = q.replace(/ensinar|aprender/,'').trim();
+                if(novoDado.length > 5) {
+                    const palavrasChave = novoDado.split(' ').slice(0,3).join(' ');
+                    preferenciasUsuario.atalhos[palavrasChave] = novoDado;
+                    salvarMemoriaPersistente();
+                    return `Aprendi que "${palavrasChave}" significa: ${novoDado}. Obrigado por me ensinar!`;
+                }
+                return "O que você quer me ensinar? Diga: ensinar [assunto] é [resposta]";
+            }
+            
+            // Ver atalhos aprendidos
+            for(let [chave, valor] of Object.entries(preferenciasUsuario.atalhos)) {
+                if(q.includes(chave.toLowerCase())) {
+                    return `De acordo com o que aprendi: ${valor}`;
+                }
+            }
+            
+            // Ações nativas do assistente Xiaomi-like: controle de brilho via notificação
+            if(q.includes('aumentar brilho')) {
+                return "Para ajustar o brilho, deslize a barra de notificações do Android. Posso te ensinar a configurar atalhos.";
+            }
+            
+            // Música / player
+            if(q.includes('tocar música') || q.includes('play music')) {
+                speak("Abrindo player de música");
+                setTimeout(()=>{ window.open('intent:#Intent;action=android.intent.action.VIEW;type=audio/*;end'); },500);
+                return null;
+            }
+            
+            // Lembrar preferências de tema
+            if(q.includes('modo escuro') || q.includes('modo noturno')) {
+                document.body.classList.add('night-mode');
+                document.body.classList.remove('light-mode');
+                preferenciasUsuario.tema = "noturno";
+                salvarMemoriaPersistente();
+                return "Modo noturno ativado. Vou lembrar sua preferência.";
+            }
+            if(q.includes('modo claro') || q.includes('luz acesa')) {
+                document.body.classList.add('light-mode');
+                document.body.classList.remove('night-mode');
+                preferenciasUsuario.tema = "claro";
+                salvarMemoriaPersistente();
+                return "Modo claro ativado.";
+            }
+            
+            // Horas e data
+            if(q.includes('horas') || q.includes('que horas')) return await falarHorasData();
+            if(q.includes('que dia') || q.includes('data')) return new Date().toLocaleDateString('pt-BR', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+            
+            // Pesquisa Google
+            if(q.includes('pesquisar') || q.includes('pesquise')) {
+                let termo = q.replace(/pesquisar|pesquise/,'').trim();
+                if(!termo) termo = "notícias";
+                speak(`Pesquisando ${termo}`);
+                setTimeout(()=>{ window.open(`https://www.google.com/search?q=${encodeURIComponent(termo)}`, '_blank'); },700);
+                return null;
+            }
+            
+            // Abertura de sites populares
+            const sites = {
+                'youtube': 'https://youtube.com',
+                'spotify': 'https://spotify.com',
+                'instagram': 'https://instagram.com',
+                'twitter': 'https://twitter.com',
+                'facebook': 'https://facebook.com',
+                'netflix': 'https://netflix.com'
+            };
+            for(let [nome, url] of Object.entries(sites)) {
+                if(q.includes(`abrir ${nome}`)) {
+                    speak(`Abrindo ${nome}`);
+                    setTimeout(()=> window.open(url,'_blank'), 500);
+                    return null;
+                }
+            }
+            
+            // Respostas de conhecimento geral (evolui com aprendizado)
+            if(q.includes('buraco negro')) return "Buracos negros são regiões do espaço com gravidade extrema. Nada escapa, nem luz.";
+            if(q.includes('inteligência artificial')) return `Inteligência artificial aprende com dados. Eu, Aura, guardo memórias suas para melhorar com o tempo. ${obterContextoPessoal()}`;
+            if(q.includes('quem te criou')) return "Fui criada como assistente pessoal por um desenvolvedor chamado Aura Labs. Minha evolução depende das suas interações.";
+            if(q.includes('big bang')) return "Big Bang é a teoria da origem do universo há cerca de 13,8 bilhões de anos.";
+            if(q.includes('piada')) {
+                const piadas = ["Por que o programador foi ao médico? Porque estava com Java no coração!", "O que o JavaScript disse para o HTML? Não me chame de CSS!"];
+                return piadas[Math.floor(Math.random()*piadas.length)];
+            }
+            
+            // Cumprimentos personalizados baseados na hora
+            if(q.includes('oi')||q.includes('olá')||q.includes('bom dia')) {
+                const hora = new Date().getHours();
+                if(hora<12) return `Bom dia! Como posso evoluir hoje com você? ${lembrete}`;
+                if(hora<18) return `Boa tarde! Estou sempre aprendendo. O que deseja?`;
+                return `Boa noite! Juntos podemos explorar novas funções.`;
+            }
+            
+            // Resposta padrão contextual
+            const respostasBase = [
+                `Interessante. ${lembrete} Gostaria de saber mais?`,
+                `Entendi. Estou evoluindo com você. ${lembrete}`,
+                `Vou anotar isso para melhorar. ${lembrete}`,
+                `Legal! Conte-me mais sobre isso. Estou aprendendo com cada conversa.`
+            ];
+            return respostasBase[Math.floor(Math.random() * respostasBase.length)];
+        }
+        
+        // ------------------- SÍNTESE DE VOZ -------------------
+        let synth = window.speechSynthesis;
+        let falando = false;
+        
+        function speak(texto) {
+            return new Promise((resolve) => {
+                if(!texto) { resolve(); return; }
+                synth.cancel();
+                const utterance = new SpeechSynthesisUtterance(texto);
+                utterance.lang = 'pt-BR';
+                utterance.rate = 0.92;
+                utterance.pitch = 1.05;
+                const vozes = synth.getVoices();
+                const vozPt = vozes.find(v => v.lang.includes('pt'));
+                if(vozPt) utterance.voice = vozPt;
+                utterance.onend = () => { resolve(); };
+                utterance.onerror = () => { resolve(); };
+                synth.speak(utterance);
+                falando = true;
+                utterance.onend = () => { falando = false; resolve(); };
+            });
+        }
+        
+        // ------------------- INTERAÇÃO POR VOZ (Hotword + Main) -------------------
+        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let mainRecognition = null;
+        let hotwordRecognition = null;
+        let isMainListening = false;
+        let isHotwordListening = false;
+        
+        function updateStatusVisual(isListening) {
+            if(isListening) {
+                orb.classList.add('listening');
+                auraButton.classList.add('listening');
+            } else {
+                orb.classList.remove('listening');
+                auraButton.classList.remove('listening');
+            }
+        }
+        
+        async function executarComando(comando) {
+            updateStatusVisual(false);
+            vibrarPadrao();
+            orb.style.transform = 'scale(1.05)';
+            setTimeout(() => { orb.style.transform = ''; }, 300);
+            const resposta = await responderPergunta(comando);
+            if(resposta) {
+                await speak(resposta);
+                salvarMemoriaInteracao(comando, resposta);
+            }
+            updateStatusVisual(false);
+        }
+        
+        function startMainListening() {
+            if(!mainRecognition || isMainListening) return;
+            try {
+                mainRecognition.start();
+                isMainListening = true;
+                updateStatusVisual(true);
+            } catch(e) { console.warn(e); }
+        }
+        
+        function stopMainListening() {
+            if(mainRecognition && isMainListening) {
+                try { mainRecognition.stop(); } catch(e) {}
+                isMainListening = false;
+            }
+            updateStatusVisual(false);
+        }
+        
+        function startHotwordListening() {
+            if(!hotwordRecognition || isHotwordListening || isMainListening) return;
+            try {
+                hotwordRecognition.start();
+                isHotwordListening = true;
+            } catch(e) {}
+        }
+        
+        if(SpeechRecognitionAPI) {
+            mainRecognition = new SpeechRecognitionAPI();
+            mainRecognition.lang = 'pt-BR';
+            mainRecognition.continuous = false;
+            mainRecognition.interimResults = false;
+            
+            hotwordRecognition = new SpeechRecognitionAPI();
+            hotwordRecognition.lang = 'pt-BR';
+            hotwordRecognition.continuous = true;
+            hotwordRecognition.interimResults = true;
+            
+            mainRecognition.onresult = (event) => {
+                const comando = event.results[0][0].transcript;
+                stopMainListening();
+                executarComando(comando);
+            };
+            mainRecognition.onerror = () => { stopMainListening(); startHotwordListening(); };
+            mainRecognition.onend = () => { stopMainListening(); startHotwordListening(); };
+            
+            hotwordRecognition.onresult = (event) => {
+                for(let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript.toLowerCase();
+                    if(transcript.includes('ok aura') || transcript.includes('aura')) {
+                        if(isHotwordListening) {
+                            try { hotwordRecognition.stop(); } catch(e) {}
+                            isHotwordListening = false;
+                            speak("Estou ouvindo").then(() => {
+                                startMainListening();
+                            });
+                            break;
+                        }
+                    }
+                }
+            };
+            hotwordRecognition.onend = () => {
+                isHotwordListening = false;
+                if(!isMainListening) setTimeout(() => startHotwordListening(), 800);
+            };
+        }
+        
+        function ativarAssistente() {
+            if(isHotwordListening) { try { hotwordRecognition.stop(); } catch(e){} }
+            if(isMainListening) stopMainListening();
+            startMainListening();
+            vibrarPadrao();
+        }
+        
+        auraButton.addEventListener('click', ativarAssistente);
+        orb.addEventListener('click', ativarAssistente);
+        
+        // Carregar memória persistente e iniciar
+        carregarMemoriaPersistente();
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                startHotwordListening();
+                speak("Aura ativa. Toque no círculo ou diga Ok Aura.");
+            }, 1500);
+        });
+        
+        // Vibração para interação tátil
+        orb.addEventListener('touchstart', (e) => { vibrarPadrao(); });
+        auraButton.addEventListener('touchstart', (e) => { vibrarPadrao(); });
+        
+        // Integração com bateria Android (experimental)
+        if(navigator.getBattery) {
+            navigator.getBattery().then(battery => {
+                const nivel = Math.floor(battery.level * 100);
+                setTimeout(() => {
+                    if(nivel < 20) speak(`Bateria em ${nivel} por cento. Recomendo carregar.`);
+                }, 5000);
+            });
+        }
+        
+        // Aprendizagem contínua: salva preferência de tema automaticamente quando trocado por comando
+        window.addEventListener('beforeunload', () => {
+            salvarMemoriaPersistente();
+        });
+        
+        // animação extra
+        setInterval(() => {
+            if(!isMainListening && !falando) {
+                const glow = Math.random() * 60 + 20;
+                orb.style.boxShadow = `0 0 ${glow}px rgba(0,217,255,0.4)`;
+            }
+        }, 2000);
+    })();
+</script>
+</body>
+</html>
